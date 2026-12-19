@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: employee-app
+  namespace: certificate-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: employee-app
+  template:
+    metadata:
+      labels:
+        app: employee-app
+    spec:
+      initContainers:
+        - name: download-certificate
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              echo "Downloading company certificate..."
+              wget -O /certs/company.crt http://certificate-server.certificate-lab.svc.cluster.local/company.crt
+              test -s /certs/company.crt
+              echo "Certificate downloaded successfully."
+          volumeMounts:
+            - name: shared-certs
+              mountPath: /certs
+      containers:
+        - name: employee-app
+          image: YOUR_DOCKERHUB_USERNAME/employee-cert-app:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: CERT_PATH
+              value: /certs/company.crt
+          volumeMounts:
+            - name: shared-certs
+              mountPath: /certs
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+      volumes:
+        - name: shared-certs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: employee-app
+  namespace: certificate-lab
+spec:
+  selector:
+    app: employee-app
+  ports:
+    - port: 8080
+      targetPort: 8080
