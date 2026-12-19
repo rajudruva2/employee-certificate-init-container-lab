@@ -57,6 +57,7 @@ metadata:
   name: employee-app
   namespace: certificate-lab
 spec:
+  type: NodePort
   selector:
     app: employee-app
   ports:
