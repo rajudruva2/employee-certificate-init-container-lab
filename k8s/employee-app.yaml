@@ -14,18 +14,23 @@ spec:
         app: employee-app
     spec:
       initContainers:
-        - name: download-certificate
+        - name: setup-certificate
           image: busybox:1.36
           command:
             - sh
             - -c
             - |
               set -eu
-              echo "Downloading company certificate..."
-              wget -O /certs/company.crt http://certificate-server.certificate-lab.svc.cluster.local/company.crt
+              echo "Checking mounted Kubernetes Secret..."
+              test -s /secret/company.crt
+              echo "Copying certificate to shared volume..."
+              cp /secret/company.crt /certs/company.crt
               test -s /certs/company.crt
-              echo "Certificate downloaded successfully."
+              echo "Certificate is ready for the main application."
           volumeMounts:
+            - name: certificate-secret
+              mountPath: /secret
+              readOnly: true
             - name: shared-certs
               mountPath: /certs
       containers:
@@ -33,7 +38,8 @@ spec:
           image: YOUR_DOCKERHUB_USERNAME/employee-cert-app:v1
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 8080
+            - name: http
+              containerPort: 8080
           env:
             - name: CERT_PATH
               value: /certs/company.crt
@@ -44,10 +50,16 @@ spec:
           readinessProbe:
             httpGet:
               path: /health
-              port: 8080
+              port: http
             initialDelaySeconds: 2
             periodSeconds: 5
       volumes:
+        - name: certificate-secret
+          secret:
+            secretName: company-certificate
+            items:
+              - key: company.crt
+                path: company.crt
         - name: shared-certs
           emptyDir: {}
 ---
@@ -60,5 +72,6 @@ spec:
   selector:
     app: employee-app
   ports:
-    - port: 8080
-      targetPort: 8080
+    - name: http
+      port: 8080
+      targetPort: http

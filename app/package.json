@@ -1,6 +1,6 @@
 {
-  "name": "employee-certificate-lab",
+  "name": "employee-secret-init-container-lab",
   "version": "1.0.0",
   "private": true,
-  "scripts": {"start": "node server.js"}
+  "scripts": { "start": "node server.js" }
 }

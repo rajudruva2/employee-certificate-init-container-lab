@@ -1,0 +1,10 @@
+# Never commit certificate/key material
+*.crt
+*.cer
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
+!*.example
