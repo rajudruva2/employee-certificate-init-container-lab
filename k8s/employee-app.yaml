@@ -30,7 +30,7 @@ spec:
               mountPath: /certs
       containers:
         - name: employee-app
-          image: YOUR_DOCKERHUB_USERNAME/employee-cert-app:v1
+          image: rajvam6806/employee-cert-app:v1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
